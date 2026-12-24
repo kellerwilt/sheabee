@@ -10,9 +10,9 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install pyinstaller
-      - run: pyinstaller --onefile --windowed word_game.py
-      - run: zip -r word_game_mac.zip dist/word_game.app
+      - run: pyinstaller --onefile --windowed sheabee.py
+      - run: zip -r word_game_mac.zip dist/sheabee.app
       - uses: actions/upload-artifact@v4
         with:
-          name: word_game_mac
-          path: word_game_mac.zip
+          name: sheabeemac
+          path: sheabeemac.zip
