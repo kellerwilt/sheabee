@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sheabee Word Scoring Game</title>
+<style>
+  :root {
+    --bg: #f7f7f7;
+    --card: #ffffff;
+    --text: #1c1c1e;
+    --muted: #6e6e73;
+    --accent: #f7da21;
+    --accent-hover: #e6c915;
+    --border: #e5e5ea;
+    --success: #248a3d;
+    --error: #d70015;
+  }
+  * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Helvetica, Arial, sans-serif; }
+  body {
+    margin: 0;
+    padding: 24px 16px;
+    background: var(--bg);
+    color: var(--text);
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    min-height: 100vh;
+  }
+  .app {
+    width: 100%;
+    max-width: 440px;
+    background: var(--card);
+    border-radius: 16px;
+    padding: 24px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.08);
+    border: 1px solid var(--border);
+  }
+  h1 {
+    margin: 0 0 6px;
+    font-size: 26px;
+    text-align: center;
+    font-weight: 800;
+  }
+  .stats {
+    text-align: center;
+    font-size: 14px;
+    color: var(--muted);
+    margin-bottom: 18px;
+  }
+  .input-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  input[type="text"] {
+    flex: 1;
+    padding: 10px 14px;
+    font-size: 16px;
+    border: 1px solid #c7c7cc;
+    border-radius: 10px;
+    outline: none;
+  }
+  input[type="text"]:focus {
+    border-color: #1c1c1e;
+  }
+  button {
+    cursor: pointer;
+    border: none;
+    border-radius: 10px;
+    font-weight: 600;
+    font-size: 14px;
+    transition: background 0.15s ease;
+  }
+  .btn-submit {
+    background: var(--accent);
+    color: #000;
+    padding: 10px 18px;
+  }
+  .btn-submit:hover { background: var(--accent-hover); }
+  .feedback {
+    min-height: 40px;
+    text-align: center;
+    font-size: 14px;
+    font-weight: 500;
+    white-space: pre-line;
+    margin-bottom: 14px;
+    color: var(--muted);
+  }
+  .feedback.ok { color: var(--success); }
+  .feedback.err { color: var(--error); }
+  .list-header {
+    font-size: 13px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  .found-box {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    height: 240px;
+    overflow-y: auto;
+    padding: 10px 14px;
+    background: #fafafa;
+    margin-bottom: 16px;
+  }
+  .found-box ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .found-box li {
+    padding: 3px 0;
+    font-size: 15px;
+    border-bottom: 1px solid #f0f0f0;
+  }
+  .found-box li:last-child { border-bottom: none; }
+  .pangram { font-weight: 700; color: #b58900; }
+  .footer-btns {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .btn-row {
+    display: flex;
+    gap: 8px;
+  }
+  .btn-secondary {
+    flex: 1;
+    background: #efeff4;
+    color: var(--text);
+    padding: 9px 12px;
+    font-size: 13px;
+  }
+  .btn-secondary:hover { background: #e2e2e7; }
+  .btn-reset {
+    width: 100%;
+    background: transparent;
+    color: var(--error);
+    border: 1px solid #f2c6c6;
+    padding: 9px 12px;
+    font-size: 13px;
+  }
+  .btn-reset:hover { background: #fff5f5; }
+</style>
+</head>
+<body>
+<div class="app">
+  <h1 id="rankLabel">Rank: Beginner</h1>
+  <div class="stats" id="scoreLabel">Score: 0 | Remaining: 390</div>
+
+  <div class="input-row">
+    <input type="text" id="wordInput" placeholder="Enter a word..." autocomplete="off" autofocus>
+    <button class="btn-submit" id="submitBtn">Submit</button>
+  </div>
+
+  <div class="feedback" id="feedbackLabel">Enter a word to start!</div>
+
+  <div class="list-header">Found Words (<span id="foundCount">0</span>)</div>
+  <div class="found-box">
+    <ul id="foundList"></ul>
+  </div>
+
+  <div class="footer-btns">
+    <div class="btn-row">
+      <button class="btn-secondary" id="exportBtn">Export Save (.json)</button>
+      <button class="btn-secondary" id="importBtn">Import Save (.json)</button>
+      <input type="file" id="importFile" accept=".json" style="display:none">
+    </div>
+    <button class="btn-reset" id="resetBtn">New Game (Reset Progress)</button>
+  </div>
+</div>
+
+<script>
+const DEFAULT_WORDS = {"aesthete": 8, "aesthetes": 9, "aisle": 5, "aisles": 6, "alae": 1, "alate": 5, "alee": 1, "ales": 1, "aliases": 7, "allele": 6, "alleles": 7, "allies": 6, "ashe": 1, "ashes": 5, "ashiest": 7, "asses": 5, "assess": 6, "assesses": 8, "asset": 5, "assets": 6, "atheist": 7, "atheists": 8, "athlete": 7, "athletes": 8, "atlases": 7, "attest": 6, "attests": 7, "awes": 1, "awhile": 6, "ease": 1, "easel": 5, "easels": 6, "eases": 5, "easiest": 7, "east": 1, "easts": 5, "eats": 1, "eels": 1, "elate": 5, "elates": 6, "elite": 5, "elites": 6, "elitist": 7, "elitists": 8, "ells": 1, "else": 1, "estate": 6, "estates": 7, "etas": 1, "ewes": 1, "hale": 1, "hales": 5, "halest": 6, "halite": 6, "hashes": 6, "hassle": 6, "hassles": 7, "haste": 5, "hastes": 6, "hastiest": 8, "hate": 1, "hates": 5, "heal": 1, "heals": 5, "health": 6, "healthiest": 10, "heat": 1, "heath": 5, "heathiest": 9, "heaths": 6, "heats": 5, "heehaw": 6, "heehaws": 7, "heel": 1, "heelless": 8, "heels": 5, "heist": 5, "heists": 6, "hell": 1, "hellish": 7, "hells": 5, "hesitate": 8, "hesitates": 9, "hest": 1, "hests": 5, "heth": 1, "heths": 5, "hews": 1, "hies": 1, "hilliest": 8, "hisses": 6, "hitless": 7, "isle": 1, "isles": 5, "islet": 5, "islets": 6, "lase": 1, "lases": 5, "lashes": 6, "lasses": 6, "lassie": 6, "lassies": 7, "late": 1, "latest": 6, "lathe": 5, "lathes": 6, "latte": 5, "lattes": 6, "lawless": 7, "leas": 1, "lease": 5, "leases": 6, "leash": 5, "leashes": 7, "least": 5, "leastwise": 9, "lees": 1, "leis": 1, "less": 1, "lessee": 6, "lessees": 7, "lest": 1, "lethal": 6, "lethalities": 11, "lets": 1, "liaise": 6, "liaises": 7, "lies": 1, "lilies": 6, "listee": 6, "listees": 7, "listless": 8, "lite": 1, "lithe": 5, "lithest": 7, "little": 6, "littlest": 8, "sale": 1, "sales": 5, "saltiest": 8, "sashes": 6, "sasses": 6, "sassiest": 8, "sate": 1, "satellite": 9, "satellites": 10, "sates": 5, "satiate": 7, "satiates": 8, "sawteeth": 8, "seal": 1, "seals": 5, "seas": 1, "seashell": 8, "seashells": 9, "seat": 1, "seats": 5, "seawall": 7, "seawalls": 8, "sees": 1, "seesaw": 6, "seesaws": 7, "seethe": 6, "seethes": 7, "sell": 1, "sells": 5, "sestet": 6, "sestets": 7, "seta": 1, "setae": 5, "sets": 1, "sett": 1, "settee": 6, "settees": 7, "settle": 6, "settles": 7, "sews": 1, "shale": 5, "shea": 1, "sheath": 6, "sheathe": 7, "sheathes": 8, "sheaths": 7, "sheet": 5, "sheets": 6, "shell": 5, "shells": 6, "shies": 5, "siesta": 6, "siestas": 7, "sillies": 7, "silliest": 8, "siltiest": 8, "sissies": 7, "sissiest": 8, "site": 1, "sites": 5, "slashes": 7, "slate": 5, "slates": 6, "sleet": 5, "sleets": 6, "slew": 1, "slews": 5, "sliest": 6, "stale": 5, "stales": 6, "stalest": 7, "stases": 6, "stashes": 7, "state": 5, "stateless": 9, "statelet": 8, "statelets": 9, "stateliest": 10, "states": 6, "steal": 5, "steals": 6, "stealth": 7, "stealthiest": 11, "steel": 5, "steele": 6, "steeliest": 9, "steels": 6, "stet": 1, "stets": 5, "stew": 1, "stews": 5, "sties": 5, "stile": 5, "stiles": 6, "stillest": 8, "swale": 5, "swales": 6, "swashes": 7, "swathe": 6, "swathes": 7, "sweat": 5, "sweatiest": 9, "sweats": 6, "sweet": 5, "sweetest": 8, "sweetie": 7, "sweeties": 8, "sweetish": 8, "sweets": 6, "swell": 5, "swells": 6, "swishes": 7, "swisses": 7, "tailless": 8, "tale": 1, "tales": 5, "tallest": 7, "tallies": 7, "tassel": 6, "tassels": 7, "tasses": 6, "tasset": 6, "tassets": 7, "taste": 5, "tasteless": 9, "tastes": 6, "tastiest": 8, "tate": 1, "tattiest": 8, "tattle": 6, "tattles": 7, "tattletale": 10, "tattletales": 11, "teal": 1, "teals": 5, "teas": 1, "tease": 5, "teases": 6, "teat": 1, "teats": 5, "tees": 1, "teeth": 5, "teethe": 6, "teethes": 7, "tell": 1, "tellies": 7, "tells": 5, "telltale": 8, "telltales": 9, "tesla": 5, "teslas": 6, "tess": 1, "tesselate": 9, "tessellate": 10, "tessellates": 11, "test": 1, "testee": 6, "testees": 7, "testes": 6, "testiest": 8, "tests": 5, "thee": 1, "theist": 6, "theists": 7, "these": 5, "theses": 6, "thesis": 6, "theta": 5, "thetas": 6, "thistle": 7, "thistles": 8, "ties": 1, "tile": 1, "tiles": 5, "tithe": 5, "tithes": 6, "titillate": 9, "titillates": 10, "title": 5, "titles": 6, "titties": 7, "tittle": 6, "tittles": 7, "tsetse": 6, "tsetses": 7, "twee": 1, "tweet": 5, "tweets": 6, "twistiest": 9, "wallet": 6, "wallets": 7, "washes": 6, "waste": 5, "wastes": 6, "wattle": 6, "wattles": 7, "weal": 1, "weals": 5, "wealth": 6, "wealthiest": 17, "weasel": 6, "weasels": 7, "wees": 1, "well": 1, "wells": 5, "welt": 1, "welts": 5, "west": 1, "wests": 5, "wets": 1, "wettest": 7, "whale": 5, "whales": 6, "wheat": 5, "whee": 1, "wheel": 5, "wheelie": 7, "wheelies": 8, "wheelless": 9, "wheels": 6, "whet": 1, "whets": 5, "whew": 1, "while": 5, "whiles": 6, "whishes": 7, "whistle": 7, "whistles": 8, "white": 5, "whites": 6, "whitest": 7, "whitetail": 9, "whitetails": 17, "whitewall": 9, "whitewalls": 17, "whitewash": 9, "whitewashes": 11, "whittle": 7, "whittles": 8, "wile": 1, "wiles": 5, "willie": 6, "willies": 7, "wise": 1, "wiseass": 7, "wiseasses": 9, "wises": 5, "wisest": 6, "wishes": 6, "withe": 5, "witless": 7, "wittiest": 8, "sheawilt": 15};
+const DEFAULT_PANGRAMS = new Set(["wealthiest", "whitetails", "whitewalls", "sheawilt"]);
+const RANKS = [[1904, "Queen Bee"], [1332, "Genius"], [952, "Amazing"], [761, "Great"], [476, "Nice"], [285, "Solid"], [152, "Good"], [95, "Moving Up"], [38, "Good Start"], [0, "Beginner"]];
+const STORAGE_KEY = "sheabee_savegame_v1";
+
+let state = {
+  remaining_words: {},
+  pangrams: [],
+  scored_words: [],
+  score: 0
+};
+
+function calculateRank(score) {
+  for (const [threshold, name] of RANKS) {
+    if (score >= threshold) return name;
+  }
+  return "Beginner";
+}
+
+function saveGame() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch (e) {
+    console.warn("Could not save to localStorage:", e);
+  }
+}
+
+function loadGame() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return false;
+    const data = JSON.parse(raw);
+    if (!data || typeof data.score !== "number" || !Array.isArray(data.scored_words) || !data.remaining_words) {
+      return false;
+    }
+    state = {
+      remaining_words: data.remaining_words,
+      pangrams: Array.isArray(data.pangrams) ? data.pangrams : Array.from(DEFAULT_PANGRAMS),
+      scored_words: data.scored_words,
+      score: data.score
+    };
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+function resetGame() {
+  state = {
+    remaining_words: { ...DEFAULT_WORDS },
+    pangrams: Array.from(DEFAULT_PANGRAMS),
+    scored_words: [],
+    score: 0
+  };
+  saveGame();
+}
+
+function refreshUI() {
+  const rank = calculateRank(state.score);
+  const remainingCount = Object.keys(state.remaining_words).length;
+  document.getElementById("rankLabel").textContent = `Rank: ${rank}`;
+  document.getElementById("scoreLabel").textContent = `Score: ${state.score}  |  Remaining: ${remainingCount}`;
+  document.getElementById("foundCount").textContent = state.scored_words.length;
+
+  const list = document.getElementById("foundList");
+  list.innerHTML = "";
+  const sorted = [...state.scored_words].sort();
+  const pangramSet = new Set(state.pangrams);
+  for (const w of sorted) {
+    const li = document.createElement("li");
+    if (pangramSet.has(w)) {
+      li.className = "pangram";
+      li.textContent = `${w} ★`;
+    } else {
+      li.textContent = w;
+    }
+    list.appendChild(li);
+  }
+}
+
+function submitWord() {
+  const input = document.getElementById("wordInput");
+  const fb = document.getElementById("feedbackLabel");
+  const cleaned = input.value.trim().toLowerCase();
+  input.value = "";
+  input.focus();
+
+  if (!cleaned) {
+    fb.textContent = "Please enter a word.";
+    fb.className = "feedback err";
+    return;
+  }
+  if (state.scored_words.includes(cleaned)) {
+    fb.textContent = `You already found '${cleaned}'!`;
+    fb.className = "feedback err";
+    return;
+  }
+  if (!(cleaned in state.remaining_words)) {
+    fb.textContent = `'${cleaned}' is not in the word list.`;
+    fb.className = "feedback err";
+    return;
+  }
+
+  const oldRank = calculateRank(state.score);
+  const points = state.remaining_words[cleaned];
+  delete state.remaining_words[cleaned];
+  state.scored_words.push(cleaned);
+  state.score += points;
+
+  const pangramSet = new Set(state.pangrams);
+  let msg = pangramSet.has(cleaned)
+    ? `★ PANGRAM! '${cleaned.toUpperCase()}' (+${points} pts) ★`
+    : `Nice! '${cleaned}' (+${points} pts)`;
+
+  const newRank = calculateRank(state.score);
+  if (newRank !== oldRank) {
+    msg += `\nRank up! You reached ${newRank}!`;
+  }
+
+  saveGame();
+  fb.textContent = msg;
+  fb.className = "feedback ok";
+  refreshUI();
+
+  if (Object.keys(state.remaining_words).length === 0) {
+    setTimeout(() => alert("Victory! Unbelievable! You found every single word!"), 50);
+  }
+}
+
+document.getElementById("submitBtn").addEventListener("click", submitWord);
+document.getElementById("wordInput").addEventListener("keydown", (e) => {
+  if (e.key === "Enter") submitWord();
+});
+
+document.getElementById("resetBtn").addEventListener("click", () => {
+  if (confirm("Are you sure you want to clear your saved progress?")) {
+    resetGame();
+    const fb = document.getElementById("feedbackLabel");
+    fb.textContent = "Game reset. Good luck!";
+    fb.className = "feedback";
+    refreshUI();
+  }
+});
+
+document.getElementById("exportBtn").addEventListener("click", () => {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "savegame.json";
+  a.click();
+  URL.revokeObjectURL(url);
+});
+
+document.getElementById("importBtn").addEventListener("click", () => {
+  document.getElementById("importFile").click();
+});
+
+document.getElementById("importFile").addEventListener("change", (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const data = JSON.parse(reader.result);
+      if (!data || typeof data.score !== "number" || !Array.isArray(data.scored_words) || !data.remaining_words) {
+        throw new Error("Invalid save file");
+      }
+      state = {
+        remaining_words: data.remaining_words,
+        pangrams: Array.isArray(data.pangrams) ? data.pangrams : Array.from(DEFAULT_PANGRAMS),
+        scored_words: data.scored_words,
+        score: data.score
+      };
+      saveGame();
+      refreshUI();
+      const fb = document.getElementById("feedbackLabel");
+      fb.textContent = "Save file loaded!";
+      fb.className = "feedback ok";
+    } catch (err) {
+      alert("Could not load that save file. Make sure it's a valid savegame.json.");
+    }
+  };
+  reader.readAsText(file);
+  e.target.value = "";
+});
+
+if (!loadGame()) {
+  resetGame();
+}
+refreshUI();
+</script>
+</body>
+</html>
